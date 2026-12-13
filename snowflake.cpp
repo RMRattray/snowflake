@@ -1,0 +1,56 @@
+// Compile w/:       g++ -std=c++23 snowflake.cpp -o snowflake
+#include <bit>
+#include <cstdint>
+#include <unordered_set>
+
+using namespace std;
+
+typedef uint32_t TGameState ; // bits 0-18 are set if a peg occupies that hole; unset if it is empty
+typedef uint8_t TJumpPath[3]; // Three numbers A, B, C; a peg in hole #A can jump over and claim a peg in hole #B if hole #C is open;
+                                // and a peg in C jump over B into A.
+/*
+        13             14
+         \             /
+          \     7     /
+           \   / \   /
+            \ /   \ /
+      12 --- 6 --- 1 --- 8
+        \   / \   / \   /
+         \ /   \ /   \ /
+18 ------ 5 --- 0 --- 2 ------ 15
+         / \   / \   / \
+        /   \ /   \ /   \
+      11 --- 4 --- 3 --- 9
+            / \   / \
+           /   \ /   \
+          /     10    \
+         /             \
+        17             16
+*/
+const static TJumpPath AllPaths[] = { { 12, 6, 1}, { 6, 1, 8}, { 18, 5, 0}, {5, 0, 2}, { 0, 2, 15}, {11, 4, 3}, { 4, 3, 9},
+                                    { 7, 1, 2}, {1, 2, 9}, {12, 6, 0}, {6, 0, 3}, {0, 3, 16}, {12, 5, 4}, {5, 4, 10},
+                                    { 11, 5, 6}, {5, 6, 7}, {17, 4, 0}, {4, 0, 1}, {0, 1, 14}, {10, 3, 2}, {3, 2, 8} };
+static unordered_set<TGameState> doneStates;
+
+// returns True if the game can be brought to have one peg standing
+bool EvaluateGameState(TGameState gameState) {
+    if (popcount(gameState) == 1) return true;
+
+    for (const TJumpPath& jumpPath : AllPaths) {
+        TGameState JumpMask = (1 << jumpPath[0]) | (1 << jumpPath[1]) | (1 << jumpPath[2]);
+        TGameState SubGame = JumpMask & gameState;
+        if (SubGame == (JumpMask ^ (1 << jumpPath[2])) || SubGame == (JumpMask ^ (1 << jumpPath[0]))) {
+            TGameState newGame = SubGame ^ JumpMask;
+            if (!doneStates.contains(newGame) && EvaluateGameState(newGame))
+                return true;
+        }
+    }
+
+    doneStates.insert(gameState);
+    return false;
+}
+
+int main() {
+    // effectively four starting states by symmetry:  0, 1, 7, and 13
+    return EvaluateGameState(0b1111111111111111110) || EvaluateGameState(0b1111111111111111101) || EvaluateGameState(0b1111111111101111111) || EvaluateGameState(0b1111101111111111111);
+}
