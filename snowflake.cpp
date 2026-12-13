@@ -1,6 +1,7 @@
 // Compile w/:       g++ -std=c++23 snowflake.cpp -o snowflake
 #include <bit>
 #include <cstdint>
+#include <iostream>
 #include <unordered_set>
 
 using namespace std;
@@ -40,9 +41,16 @@ bool EvaluateGameState(TGameState gameState) {
         TGameState JumpMask = (1 << jumpPath[0]) | (1 << jumpPath[1]) | (1 << jumpPath[2]);
         TGameState SubGame = JumpMask & gameState;
         if (SubGame == (JumpMask ^ (1 << jumpPath[2])) || SubGame == (JumpMask ^ (1 << jumpPath[0]))) {
-            TGameState newGame = SubGame ^ JumpMask;
-            if (!doneStates.contains(newGame) && EvaluateGameState(newGame))
+            TGameState newGame = gameState ^ JumpMask;
+            if (!doneStates.contains(newGame) && EvaluateGameState(newGame)) {
+                /*
+                if ((1 << jumpPath[0]) & newGame)
+                cout << static_cast<unsigned int>(jumpPath[2]) << " over " << static_cast<unsigned int>(jumpPath[1]) << " to " << static_cast<unsigned int>(jumpPath[0]) << endl;
+                else
+                cout << static_cast<unsigned int>(jumpPath[0]) << " over " << static_cast<unsigned int>(jumpPath[1]) << " to " << static_cast<unsigned int>(jumpPath[2]) << endl;
+                */
                 return true;
+            }
         }
     }
 
